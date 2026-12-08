@@ -1,0 +1,30 @@
+{
+ "points": {
+  "port": [113.9445, 22.3175],
+  "tst": [114.1720, 22.2975],
+  "peak": [114.1493, 22.2708],
+  "repulse": [114.19628, 22.23818],
+  "stanley": [114.2099, 22.2192],
+  "wkcd": [114.1597, 22.3015],
+  "airport": [113.9225, 22.3150],
+  "szx": [113.8031, 22.6404],
+  "szl": [113.6625, 22.5550],
+  "zhport": [113.5880, 22.2100],
+  "hkport_link": [113.9490, 22.3191]
+ },
+ "segments": {
+  "D0": {"via": ["port", "tst"]},
+  "D1": {"via": ["tst", "peak"]},
+  "D2": {"via": ["peak", "repulse"]},
+  "S3": {"via": ["repulse", "stanley"]},
+  "S4": {"via": ["stanley", "wkcd"]},
+  "R1": {"via": ["tst", "wkcd"]},
+  "D5": {"via": ["wkcd", "airport"]},
+  "M1": {"via": ["szx", "szl", "zhport"], "bearings": [null, "250,60", null]},
+  "M2": {"via": ["zhport", "hkport_link"]}
+ },
+ "near": {
+  "tsingma": {"seg": "D5", "p": [114.0742, 22.3514]},
+  "hzmb": {"seg": "M2", "p": [113.78, 22.28]}
+ }
+}

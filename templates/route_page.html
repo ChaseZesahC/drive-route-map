@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自驾路线</title>
+<meta name="claude:search" content="自驾路线图">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday travel: a driving card for one day, calm and exact
+   IDEA a road-atlas page: the sea is the paper, the route is the pen line
+   PICTURE real coastline with the day drawn on real roads, numbered stops, switchable plans
+   COLOUR sea-blue field edge to edge, warm white land, one red route, ink grey for solo legs, blue for alternates
+   TYPE Noto Sans SC 900 for title and figures, 400/500 for text
+   LAYOUT title + figures; full-width sea band with the map; timetable left, overview map + notes right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1619);--ink:light-dark(#13201e,#e7eef0);--mute:light-dark(#566769,#9fb1b5);--sea:light-dark(#bcdfe9,#0c2a35);--land:light-dark(#fbfaf5,#1c2528);--shore:light-dark(#86b4c4,#2e4d59);--a:light-dark(#d1221a,#ff6b5e);--b:light-dark(#1b5cc2,#7eaaff);--solo:light-dark(#3d4b4e,#b9c7ca);--line:light-dark(#e2e7e8,#25343a);--soft:light-dark(#f3f7f8,#152126);--ev:light-dark(#0b7a4b,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:900;margin:0 0 10px;text-wrap:balance}
+h2{font-size:21px;line-height:1.25;margin:0 0 14px;font-weight:700}
+.lede{margin:0;color:var(--mute);max-width:62ch}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.facts{display:grid;grid-auto-flow:column;grid-auto-columns:auto;justify-content:space-between;gap:0 20px;border-top:2px solid var(--ink)}
+.facts div{padding:10px 0 0}
+.facts b{display:block;font-size:clamp(24px,3vw,32px);font-weight:900;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.facts span{font-size:14px;color:var(--mute)}
+.sea{background:var(--sea);padding-top:18px;padding-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:var(--land);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button:focus-visible,.steps li:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink);align-items:center}
+.key svg{width:30px;height:10px;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fig{position:relative;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#mfig{min-width:820px;aspect-ratio:1.6/1}
+#ofig{aspect-ratio:1.3/1;background:var(--sea);border-radius:6px}
+svg text{paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round}
+.lbl{font-size:14px;font-weight:700;fill:var(--ink)}
+.lbl2{font-size:14px;font-weight:500;fill:var(--ink)}
+.area{font-size:15px;font-weight:500;fill:var(--mute);letter-spacing:.2em}
+.water{font-size:14px;fill:light-dark(#3f7f95,#6fa9bd);stroke:var(--sea);letter-spacing:.15em}
+.warn{font-size:13px;font-weight:700;fill:var(--a)}
+.num{font-size:13px;font-weight:900;stroke:none}
+.dot{transition:transform .2s;transform-box:fill-box;transform-origin:center}
+.mk.hl .dot{transform:scale(1.45)}
+.credit{font-size:13px;color:var(--mute);margin:8px 0 0}
+.narrow{display:none}
+.cols .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px 56px;align-items:start}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:4.2em 34px minmax(0,1fr);gap:0 12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.steps li:hover{background:var(--soft)}
+.steps time{font-size:20px;font-weight:900;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge{display:flex;gap:2px;flex-wrap:wrap;align-content:flex-start}
+.badge span{width:24px;height:24px;border-radius:50%;background:var(--a);color:#fff;font-size:13px;font-weight:900;display:grid;place-items:center}
+.badge span.solo{background:var(--solo);color:var(--bg)}
+.badge span.alt{background:var(--b)}
+.badge span.o{background:transparent;border:2px solid var(--mute)}
+.steps h3{font-size:17px;margin:0;line-height:1.4}
+.steps p{margin:2px 0 0;font-size:15px;color:var(--mute)}
+.steps .km{font-size:13px;color:var(--ink);white-space:nowrap;font-weight:500}
+aside section+section{margin-top:32px}
+.check{margin:0;padding-left:1.2em}
+.check li{margin:0 0 8px;font-size:15px}
+.note{font-size:15px;margin:10px 0 0;color:var(--mute)}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+@media(max-width:900px){.top .wrap,.cols .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.narrow{display:inline}}
+@media(max-width:600px){.facts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.facts div{padding-bottom:8px}.steps li{grid-template-columns:3.8em 30px minmax(0,1fr);gap:0 8px}.steps time{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.dot{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1 id="title"></h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="facts" id="facts"></div>
+  </div>
+</header>
+
+<section class="band sea" aria-label="路线地图">
+  <div class="wrap">
+    <div class="bar">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="key" id="key"></div>
+    </div>
+    <div class="scroll"><div class="fig" id="mfig"><svg id="map" role="img" aria-label="地图上的自驾路线,编号对应下方时间表"></svg></div></div>
+    <p class="credit"><span class="narrow">地图可以左右滑动。</span><span id="credit"></span></p>
+  </div>
+</section>
+
+<section class="band cols">
+  <div class="wrap">
+    <div>
+      <h2 id="ptitle">时间表</h2>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <aside id="aside"></aside>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+
+<script>
+{
+const C = /*CONFIG*/null;
+const D = /*DATA*/null;
+const ST = {
+  solo:{c:'var(--solo)',w:3.5}, 'solo-dash':{c:'var(--solo)',w:2.5,d:'6 4'},
+  main:{c:'var(--a)',w:4.5}, 'main-dash':{c:'var(--a)',w:4,d:'9 6'},
+  alt:{c:'var(--b)',w:4.5}, 'alt-dash':{c:'var(--b)',w:4,d:'9 6'},
+  faint:{c:'var(--mute)',w:2,d:'4 5',o:.55}
+};
+const MKFILL = {main:['var(--a)','#fff'], alt:['var(--b)','#fff'], solo:['var(--solo)','var(--bg)']};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => (Math.round(v*10)/10).toFixed(1);
+const kmOf = keys => keys.reduce((a,k)=>a+(D.km[k]||0),0);
+const plans = C.plans, byId = Object.fromEntries(plans.map(p=>[p.id,p]));
+let cur = plans[0].id;
+const fromHash = () => { const m = /^#plan-([A-Za-z0-9-]+)$/.exec(location.hash); return m && byId[m[1]] ? m[1] : null; };
+cur = fromHash() || cur;
+
+function stats(p){
+  const inner = kmOf(p.inner_keys || p.segments.map(s=>s[0])) + (p.inner_extra||0);
+  const total = inner + kmOf(p.total_extra_keys||[]);
+  return {inner, total};
+}
+function tpl(str, p){
+  const s = stats(p);
+  return String(str).replace(/\{\{(\w+)(?::([\w+]+))?\}\}/g, (m,k,arg)=>{
+    if (k==='km' || k==='sum') return fmt(kmOf(arg.split('+')));
+    if (k==='inner') return String(Math.round(s.inner));
+    if (k==='total') return String(Math.round(s.total/10)*10);
+    if (p.vars && k in p.vars) return String(p.vars[k]);
+    return m;
+  });
+}
+function projector(ext, W, H, pad){
+  const k = Math.cos((ext[1]+ext[3])/2*Math.PI/180);
+  const sw = (ext[2]-ext[0])*k, sh = ext[3]-ext[1];
+  const s = Math.min((W-2*pad)/sw, (H-2*pad)/sh);
+  const ox = (W-sw*s)/2, oy = (H-sh*s)/2;
+  return (lon,lat) => [ox+(lon-ext[0])*k*s, oy+(ext[3]-lat)*s];
+}
+const dec = (arr, i) => [D.o[0]+arr[i]/1e4, D.o[1]+arr[i+1]/1e4];
+function pathOf(arr, pr, close){
+  let s = '';
+  for (let i=0;i<arr.length;i+=2){ const q = pr(...dec(arr,i)); s += (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1); }
+  return close ? s+'Z' : s;
+}
+const landPath = (polys, pr, sw) => polys.map(rings=>`<path d="${rings.map(r=>pathOf(r,pr,true)).join('')}" fill="var(--land)" fill-rule="evenodd" stroke="var(--shore)" stroke-width="${sw}"/>`).join('');
+function labelAt(x,y,code,text,cls){
+  const L = {r:[16,5,'start'],l:[-16,5,'end'],t:[0,-18,'middle'],b:[0,28,'middle'],bl:[-12,28,'end'],br:[12,28,'start'],tl:[-12,-16,'end'],tr:[12,-16,'start']}[code]||[16,5,'start'];
+  return `<text class="${cls}" x="${(x+L[0]).toFixed(1)}" y="${(y+L[1]).toFixed(1)}" text-anchor="${L[2]}">${esc(text)}</text>`;
+}
+function seg(arr, pr, style, casing){
+  const st = ST[style] || ST.main; const d = pathOf(arr, pr);
+  if (casing) return st.o ? '' : `<path d="${d}" fill="none" stroke="var(--land)" stroke-width="${st.w+4.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return `<path d="${d}" fill="none" stroke="${st.c}" stroke-width="${st.w}" stroke-linejoin="round" stroke-linecap="round"${st.d?` stroke-dasharray="${st.d}"`:''}${st.o?` stroke-opacity="${st.o}"`:''}/>`;
+}
+function annot(a, pr){
+  const [x,y] = pr(a.p[0], a.p[1]);
+  if (a.type==='warn') return `<g><circle cx="${(x-12).toFixed(1)}" cy="${(y-5).toFixed(1)}" r="8" fill="none" stroke="var(--a)" stroke-width="2.5"/><line x1="${(x-17).toFixed(1)}" y1="${(y-5).toFixed(1)}" x2="${(x-7).toFixed(1)}" y2="${(y-5).toFixed(1)}" stroke="var(--a)" stroke-width="2.5"/>${a.lines.map((t,i)=>`<text class="warn" x="${x.toFixed(1)}" y="${(y+i*18).toFixed(1)}">${esc(t)}</text>`).join('')}</g>`;
+  if (a.type==='ev') return `<g><path d="M${x+1} ${y-9}L${x-5} ${y+1}H${x}L${x-2} ${y+9}L${x+5} ${y-2}H${x}Z" fill="var(--ev)"/><text class="lbl2" x="${x+9}" y="${y+18}">${esc(a.t)}</text></g>`;
+  if (a.type==='pin') return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--ink)"/>${labelAt(x,y,a.l||'r',a.t,'lbl2')}</g>`;
+  return '';
+}
+const svg = document.getElementById('map');
+function drawMain(){
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W||!H) return;
+  const pr = projector(C.main.ext, W, H, 6), p = byId[cur];
+  let s = landPath(D.landMain, pr, 1);
+  s += (C.places||[]).map(q=>{const [x,y]=pr(q.p[0],q.p[1]); return `<text class="${q.c||'area'}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(q.t)}</text>`;}).join('');
+  s += (C.annotations||[]).map(a=>annot(a,pr)).join('');
+  s += (p.faint||[]).map(k=>seg(D.routes[k],pr,'faint')).join('');
+  s += p.segments.map(([k,st])=>seg(D.routes[k],pr,st,true)).join('');
+  s += p.segments.map(([k,st])=>seg(D.routes[k],pr,st)).join('');
+  s += p.markers.map((m,i)=>{
+    const [px,py] = pr(D.pts[m.id][0], D.pts[m.id][1]);
+    const o = m.o||[0,0], x = px+o[0], y = py+o[1], f = MKFILL[m.style||'main'];
+    const lead = m.o ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="var(--ink)"/>` : '';
+    return `<g class="mk" data-n="${esc(m.id)}">${lead}<g class="dot"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="${f[0]}" stroke="var(--land)" stroke-width="2.5"/><text class="num" style="fill:${f[1]}" x="${x.toFixed(1)}" y="${(y+4.5).toFixed(1)}" text-anchor="middle">${i+1}</text></g>${labelAt(x,y,m.l,m.t,'lbl')}</g>`;
+  }).join('');
+  svg.innerHTML = s;
+}
+const ov = C.overview ? (()=>{
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2>${esc(C.overview.title)}</h2><div class="fig" id="ofig"><svg id="ov" role="img" aria-label="${esc(C.overview.title)}"></svg></div><p class="note" id="ovnote"></p>`;
+  document.getElementById('aside').appendChild(sec);
+  return sec.querySelector('svg');
+})() : null;
+function drawOv(){
+  if (!ov) return;
+  const W = ov.clientWidth, H = ov.clientHeight; if (!W||!H) return;
+  const O = C.overview, pr = projector(O.ext, W, H, 4);
+  let s = landPath(D.landOv, pr, .8);
+  if (O.show_main_rect !== false){
+    const e = C.main.ext, [ax,ay] = pr(e[0],e[3]), [bx,by] = pr(e[2],e[1]);
+    s += `<rect x="${ax.toFixed(1)}" y="${ay.toFixed(1)}" width="${(bx-ax).toFixed(1)}" height="${(by-ay).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 3"/><text class="lbl2" x="${(bx-4).toFixed(1)}" y="${(by+18).toFixed(1)}" text-anchor="end">上图范围</text>`;
+  }
+  s += (O.labels||[]).map(([t,x,y])=>{const q=pr(x,y);return `<text class="area" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle">${esc(t)}</text>`;}).join('');
+  s += O.segments.map(([k,st])=>seg(D.routesOv[k],pr,st,true)).join('');
+  s += O.segments.map(([k,st])=>seg(D.routesOv[k],pr,st)).join('');
+  s += (O.points||[]).map(m=>{const q=pr(D.pts[m.id][0],D.pts[m.id][1]);const f=MKFILL[m.style||'main'];return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" fill="${f[0]}" stroke="var(--land)" stroke-width="2"/>${labelAt(q[0],q[1],m.l,m.t,'lbl')}`;}).join('');
+  ov.innerHTML = s;
+}
+function legendSwatch(style){
+  const st = ST[style]||ST.main;
+  return `<svg viewBox="0 0 30 10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke="${st.c}" stroke-width="${Math.min(st.w,4)}"${st.d?` stroke-dasharray="${st.d}"`:''}${st.o?` stroke-opacity="${st.o}"`:''}/></svg>`;
+}
+function renderSections(p){
+  const aside = document.getElementById('aside');
+  for (const el of aside.querySelectorAll('section.sec')) el.remove();
+  for (const sc of (C.sections||[])){
+    if (sc.plans && !sc.plans.includes(p.id)) continue;
+    const items = sc.items.filter(it=>!it.plans || it.plans.includes(p.id));
+    const sec = document.createElement('section'); sec.className = 'sec';
+    sec.innerHTML = `<h2>${esc(tpl(sc.h,p))}</h2><ul class="check">${items.map(it=>`<li>${it.b?`<b>${esc(tpl(it.b,p))}:</b>`:''}${esc(tpl(it.t,p))}</li>`).join('')}</ul>`;
+    aside.appendChild(sec);
+  }
+}
+function render(){
+  const p = byId[cur];
+  document.getElementById('title').textContent = C.title;
+  document.getElementById('lede').textContent = tpl(C.lede||'', p);
+  document.getElementById('credit').textContent = C.credit || '点时间表里的一行,地图上对应的站点会放大。走线按 OpenStreetMap 路网算出,当天以手机导航为准。';
+  const tabs = document.getElementById('tabs');
+  tabs.style.display = plans.length>1 ? '' : 'none';
+  tabs.innerHTML = plans.map(q=>`<button role="tab" data-r="${esc(q.id)}" aria-selected="${q.id===cur}">${esc(q.tab||q.id)}</button>`).join('');
+  document.getElementById('key').innerHTML = (C.legend||[]).map(([st,t])=>`<span>${legendSwatch(st)}${esc(t)}</span>`).join('');
+  document.getElementById('facts').innerHTML = (p.facts||[]).map(([v,t])=>`<div><b>${esc(tpl(v,p))}</b><span>${esc(tpl(t,p))}</span></div>`).join('');
+  document.getElementById('ptitle').textContent = tpl(p.heading||'时间表', p);
+  const idx = Object.fromEntries(p.markers.map((m,i)=>[m.id,[i+1,m.style||'main']]));
+  document.getElementById('steps').innerHTML = p.steps.map(st=>{
+    const ns = st.n ? (Array.isArray(st.n)?st.n:[st.n]) : [];
+    const badge = ns.length ? ns.map(n=>idx[n]?`<span class="${idx[n][1]==='main'?'':idx[n][1]}">${idx[n][0]}</span>`:'').join('') : '<span class="o"></span>';
+    const km = st.km ? ` <span class="km">· ${esc(tpl(st.seg||'',p))} ${fmt(kmOf(st.km))} km</span>` : '';
+    return `<li tabindex="0" data-n="${esc(ns.join(','))}"><time>${esc(st.t)}</time><div class="badge">${badge}</div><div><h3>${esc(tpl(st.title,p))}${km}</h3><p>${esc(tpl(st.d||'',p))}</p></div></li>`;
+  }).join('');
+  if (ov) document.getElementById('ovnote').textContent = tpl(C.overview.note||'', p);
+  renderSections(p);
+  const e = C.main.ext, k = Math.cos((e[1]+e[3])/2*Math.PI/180);
+  document.getElementById('mfig').style.aspectRatio = String(((e[2]-e[0])*k/(e[3]-e[1])).toFixed(3));
+  drawMain(); drawOv();
+}
+function hl(ids){ for (const g of svg.querySelectorAll('.mk')) g.classList.toggle('hl', ids.includes(g.dataset.n)); }
+document.getElementById('tabs').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  cur = b.dataset.r; location.hash = 'plan-'+cur; render();
+});
+window.addEventListener('hashchange', ()=>{ const h = fromHash(); if (h && h!==cur){ cur = h; render(); } });
+const stepsEl = document.getElementById('steps');
+const pick = e => { const li = e.target.closest('li'); if (li) hl(li.dataset.n ? li.dataset.n.split(',') : []); };
+stepsEl.addEventListener('mouseover', pick);
+stepsEl.addEventListener('focusin', pick);
+stepsEl.addEventListener('click', pick);
+stepsEl.addEventListener('mouseleave', ()=>hl([]));
+document.getElementById('foot').innerHTML = (C.footer||[]).map(f=>f.href?`<a href="${esc(f.href)}">${esc(f.a)}</a>`:esc(f.t)).join('');
+const roMain = new ResizeObserver(drawMain); roMain.observe(svg);
+if (ov){ const roOv = new ResizeObserver(drawOv); roOv.observe(ov); }
+render();
+const sc = document.querySelector('.scroll');
+if (sc.scrollWidth > sc.clientWidth) sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * (C.phone_scroll ?? 0.6);
+}
+</script>
+</body>
+</html>
